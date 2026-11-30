@@ -39,14 +39,14 @@ export default function Analyst() {
       if (j.saveError) setErr(`The answer was NOT saved to history: ${j.saveError}`);
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
-  return (<div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-    <aside className="card p-3 lg:max-h-[75vh] lg:overflow-y-auto"><button className="btn-p mb-2 w-full justify-center bg-gradient-to-r from-info to-pink" onClick={() => { setCid(null); setMsgs([]); setErr(null); }}><MessageSquarePlus size={14} />New chat</button>
+  return (<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <aside className="card min-w-0 p-3 lg:max-h-[75vh] lg:overflow-y-auto"><button className="btn-p mb-2 w-full justify-center bg-gradient-to-r from-info to-pink" onClick={() => { setCid(null); setMsgs([]); setErr(null); }}><MessageSquarePlus size={14} />New chat</button>
       {convs.map(c => <div key={c.id} className={`group flex items-center gap-1 rounded-xl px-2 py-1.5 text-sm ${cid === c.id ? "bg-info/20" : "hover:bg-panel2"}`}><button className="min-w-0 flex-1 truncate text-left" onClick={() => open(c.id)}>{c.title}</button><button aria-label="Delete" className="opacity-0 group-hover:opacity-100 text-mute hover:text-down" onClick={() => remove(c.id)}><Trash2 size={13} /></button></div>)}
       {!convs.length && <p className="px-2 py-1 text-xs text-mute">No conversations yet.</p>}</aside>
-    <section className="card card-ai flex min-h-[70vh] flex-col p-4 lg:max-h-[78vh]">
+    <section className="card card-ai flex min-h-[70vh] min-w-0 flex-col p-4 lg:max-h-[78vh]">
       <h1 className="mb-1 text-xl font-bold tracking-tight">AI Market Analyst</h1>
       <p className="mb-3 text-xs text-mute">Searches current news, prices and the economic calendar before answering. Analysis is informational, not investment advice.</p>
-      <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+      <div className="min-w-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden pr-1 [overflow-wrap:anywhere]">
         {!msgs.length && <div className="grid gap-2 sm:grid-cols-2">{SUGGEST.map(s => <button key={s} onClick={() => send(s)} className="card p-3 text-left text-sm text-mute transition hover:border-info/60 hover:text-fg">{s}</button>)}</div>}
         {msgs.map((m, i) => m.role === "user" ? <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-r from-info to-violet px-4 py-2 text-sm text-white">{m.content}</div> :
           <div key={i} className="max-w-[95%] rounded-2xl rounded-bl-md border border-line bg-panel/70 px-4 py-3">
