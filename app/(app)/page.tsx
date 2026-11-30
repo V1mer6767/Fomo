@@ -38,14 +38,14 @@ export default function Overview() {
         {qs.loading && !qs.quotes.length ? Array.from({ length: 7 }).map((_, i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-panel2/70" />) : MARKET.map(id => qs.byId[id] ? <AssetCard key={id} q={qs.byId[id]} label={id === "XAU" ? "GOLD" : undefined} /> : null)}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-12">
-        <div className="space-y-5 xl:col-span-8"><FeaturedChart />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-12">
+        <div className="min-w-0 space-y-5 xl:col-span-8"><FeaturedChart />
           {/* 5. News → Asset → Impact */}
           <section className="card rise p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-[13px] font-semibold"><Sparkles size={15} className="text-violet" />News <span className="text-info">→</span> Related assets <span className="text-info">→</span> AI impact</div>
-              <Link href="/news" className="text-xs font-medium text-info hover:underline">All news →</Link></div>
+            <div className="mb-3 flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2 text-[13px] font-semibold"><Sparkles size={15} className="shrink-0 text-violet" /><span className="truncate"><span className="sm:hidden">News → Assets → Impact</span><span className="hidden sm:inline">News <span className="text-info">→</span> Related assets <span className="text-info">→</span> AI impact</span></span></div>
+              <Link href="/news" className="shrink-0 text-xs font-medium text-info hover:underline">All news →</Link></div>
             {top.length ? <>
-              <div className="mb-3 flex flex-wrap gap-1.5">{top.map((e, i) => <button key={e.id} onClick={() => setSel(i)} className={`btn max-w-[15rem] !whitespace-normal text-left ${i === sel ? "btn-on" : ""}`}><span className="line-clamp-1">{e.title}</span></button>)}</div>
+              <div className="hscroll mb-3">{top.map((e, i) => <button key={e.id} onClick={() => setSel(i)} className={`btn max-w-[15rem] shrink-0 !whitespace-normal text-left ${i === sel ? "btn-on" : ""}`}><span className="line-clamp-1">{e.title}</span></button>)}</div>
               {focus && <Pipeline ev={focus} quotes={qs.byId} />}</> : <Loading n={2} />}
           </section>
 
@@ -56,7 +56,7 @@ export default function Overview() {
 
         </div>
 
-        <div className="space-y-5 xl:col-span-4">
+        <div className="min-w-0 space-y-5 xl:col-span-4">
           <section className="card card-ai rise p-5">
             <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-[13px] font-semibold"><Sparkles size={15} className="text-pink" />AI Intelligence</div>
               {top.length > 1 && <div className="flex gap-1"><button className="btn !px-1.5" aria-label="Previous" onClick={() => setSel((sel + top.length - 1) % top.length)}><ChevronLeft size={13} /></button><button className="btn !px-1.5" aria-label="Next" onClick={() => setSel((sel + 1) % top.length)}><ChevronRight size={13} /></button></div>}</div>
