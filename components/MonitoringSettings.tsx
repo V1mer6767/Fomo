@@ -10,7 +10,7 @@ const P0: P = { enabled: true, in_app: true, email: false, briefing: true, min_i
 const Chip = ({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) => <button type="button" onClick={onClick} aria-pressed={on} className={`chip transition ${on ? "!border-info !bg-info/25 text-fg" : "hover:border-info/50"}`}>{children}</button>;
 const Toggle = ({ label, hint, on, set, disabled }: { label: string; hint?: string; on: boolean; set: (v: boolean) => void; disabled?: boolean }) => (
   <label className={`flex items-center justify-between gap-3 py-1.5 ${disabled ? "opacity-50" : ""}`}><span><span className="text-sm">{label}</span>{hint && <span className="block text-[11px] text-mute">{hint}</span>}</span>
-    <input type="checkbox" className="h-4 w-4 accent-[rgb(139,92,246)]" checked={on} disabled={disabled} onChange={e => set(e.target.checked)} /></label>);
+    <input type="checkbox" className="h-4 w-4 accent-[rgb(10,186,181)]" checked={on} disabled={disabled} onChange={e => set(e.target.checked)} /></label>);
 
 export default function MonitoringSettings() {
   const { user } = useAuth(); const [p, setP] = useState<P | null>(null); const [msg, setMsg] = useState<string | null>(null); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

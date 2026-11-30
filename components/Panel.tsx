@@ -20,7 +20,7 @@ function PanelView({ id, close }: { id: string; close: () => void }) {
   const s = ev?.analysis.sections;
   return (<div className="fixed inset-0 z-[60] flex justify-end">
     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm fade-in" onClick={close} />
-    <aside className="relative slide-in h-full w-full max-w-xl overflow-y-auto border-l border-info/40 bg-bg p-5 shadow-[-20px_0_60px_-20px_rgba(139,92,246,.5)]" role="dialog" aria-label="News analysis">
+    <aside className="relative slide-in h-full w-full max-w-xl overflow-y-auto border-l border-info/40 bg-bg p-5 shadow-[-20px_0_60px_-20px_rgba(10,186,181,.5)]" role="dialog" aria-label="News analysis">
       <button className="btn !px-2 absolute right-4 top-4" onClick={close} aria-label="Close"><X size={14} /></button>
       {!ev ? <p className="text-mute text-sm pt-8">This event is no longer in the feed.</p> : <div className="space-y-4 pt-6">
         <div className="flex flex-wrap items-center gap-1.5 pr-10"><ImpactMeter score={ev.impactScore} /><ImpBadge v={ev.importance} /><StatusBadge v={ev.status} /><span className="chip">{ev.category}</span>{ev.country && <span className="chip">{ev.country}</span>}</div>

@@ -31,9 +31,9 @@ function ProfileMenu() {
   const name = profile?.display_name || user?.email?.split("@")[0] || "Guest"; const initial = name.charAt(0).toUpperCase();
   const items = [{ href: "/profile", label: "My Profile", icon: I.User }, { href: "/settings", label: "Account Settings", icon: I.Settings }, { href: "/watchlist", label: "My Watchlist", icon: I.Star }, { href: "/portfolio", label: "My Portfolio", icon: I.Wallet }];
   return (<div ref={ref} className="relative">
-    <button onClick={() => setOpen(!open)} aria-label="Profile menu" aria-expanded={open} className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-violet to-pink text-sm font-bold text-white shadow-[0_6px_18px_-6px_rgba(236,72,153,.8)]">
+    <button onClick={() => setOpen(!open)} aria-label="Profile menu" aria-expanded={open} className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-violet to-pink text-sm font-bold text-white shadow-[0_6px_18px_-6px_rgba(129,216,208,.8)]">
       {profile?.avatar_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : user ? initial : <I.User size={16} />}</button>
-    {open && <div className="pop absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-info/40 bg-panel p-1.5 shadow-[0_20px_50px_-15px_rgba(139,92,246,.55)]">
+    {open && <div className="pop absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-info/40 bg-panel p-1.5 shadow-[0_20px_50px_-15px_rgba(10,186,181,.55)]">
       <div className="px-3 py-2"><div className="truncate text-sm font-semibold">{configured && user ? name : "Local mode"}</div><div className="truncate text-[11px] text-mute">{configured && user ? user.email : "Data is stored in this browser only"}</div></div>
       <div className="my-1 h-px bg-line" />
       {items.map(i => <Link key={i.href} href={i.href} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-mute hover:bg-panel2 hover:text-fg"><i.icon size={15} />{i.label}</Link>)}
@@ -57,11 +57,11 @@ function Dropdown({ label, items, path }: { label: string; items: Item[]; path: 
   useEffect(() => setOpen(false), [path]);
   return (<div ref={ref} className="relative">
     <button onClick={() => setOpen(!open)} className={pill(active)} aria-expanded={open}>{label}<I.ChevronDown size={13} className={`transition ${open ? "rotate-180" : ""}`} /></button>
-    {open && <div className="pop absolute left-0 top-full z-50 mt-2 min-w-[210px] rounded-2xl border border-info/40 bg-panel p-1.5 shadow-[0_20px_50px_-15px_rgba(139,92,246,.55)]">
+    {open && <div className="pop absolute left-0 top-full z-50 mt-2 min-w-[210px] rounded-2xl border border-info/40 bg-panel p-1.5 shadow-[0_20px_50px_-15px_rgba(10,186,181,.55)]">
       {items.map(i => <Link key={i.href} href={i.href} className={`block rounded-xl px-3 py-2 text-sm ${path.startsWith(i.href) ? "bg-info/20 text-fg" : "text-mute hover:bg-panel2 hover:text-fg"}`}>{i.label}</Link>)}</div>}
   </div>);
 }
-const pill = (a: boolean) => `inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition ${a ? "text-white bg-gradient-to-r from-info to-violet shadow-[0_6px_22px_-6px_rgba(139,92,246,.9)]" : "text-mute hover:text-fg hover:bg-panel2/70"}`;
+const pill = (a: boolean) => `inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition ${a ? "text-white bg-gradient-to-r from-info to-violet shadow-[0_6px_22px_-6px_rgba(10,186,181,.9)]" : "text-mute hover:text-fg hover:bg-panel2/70"}`;
 
 /** Unread personal notifications (polled; refreshed when the notifications page changes them). */
 function useUnread() {
@@ -92,7 +92,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <header className="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 sm:px-6 sm:pt-5">
             <button className="lg:hidden btn !px-2.5" onClick={() => setDrawer(true)} aria-label="Menu"><I.Menu size={16} /></button>
             <Link href="/" className="flex items-center gap-2.5 mr-1">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-info to-pink shadow-[0_6px_20px_-6px_rgba(168,85,247,.9)]"><I.TrendingUp size={19} className="text-white" /></span>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-info to-pink shadow-[0_6px_20px_-6px_rgba(10,186,181,.9)]"><I.TrendingUp size={19} className="text-white" /></span>
               <span className="text-[17px] font-bold tracking-tight">Trade <span className="grad-text">Info</span></span>
             </Link>
             <nav className="hidden lg:flex items-center gap-1 rounded-full border border-line/70 bg-panel/70 p-1 backdrop-blur">

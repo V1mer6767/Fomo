@@ -11,7 +11,7 @@ import { useFavorites, useSavedAnalyses, useSavedNews, useWatchlist } from "@/li
 
 export const Change = ({ v }: { v: number | null | undefined }) => <span className={`num font-medium ${v == null ? "text-mute" : v >= 0 ? "text-up" : "text-down"}`}>{fmtPct(v)}</span>;
 
-const TT = { background: "rgb(var(--panel))", border: "1px solid rgb(var(--info) / .5)", borderRadius: 12, fontSize: 12, boxShadow: "0 10px 30px -10px rgba(139,92,246,.5)" };
+const TT = { background: "rgb(var(--panel))", border: "1px solid rgb(var(--info) / .5)", borderRadius: 12, fontSize: 12, boxShadow: "0 10px 30px -10px rgba(10,186,181,.5)" };
 let gid = 0;
 export function Spark({ data, up, h = 36, interactive = false }: { data?: number[]; up: boolean; h?: number; interactive?: boolean }) {
   if (!data || data.length < 3) return <div style={{ height: h }} />;
@@ -32,7 +32,7 @@ export function PriceChart({ data, h = 260, intraday = false }: { data: { t: num
     <Tooltip contentStyle={TT} cursor={{ stroke: "rgb(var(--info))", strokeDasharray: "3 3" }} labelFormatter={t => new Date(t as number).toLocaleString()} formatter={(v: any) => [fmtPrice(v), "Price"]} />
     <Area type="monotone" dataKey="c" stroke={`url(#${id}s)`} strokeWidth={2.4} fill={`url(#${id}f)`} activeDot={{ r: 5, fill: "#fff", stroke: "rgb(var(--info))", strokeWidth: 2 }} animationDuration={600} /></AreaChart></ResponsiveContainer></div>;
 }
-export const PALETTE = ["#8B5CF6", "#EC4899", "#67DCEB", "#A855F7", "#22C55E", "#F59E0B", "#3B82F6", "#F04462"];
+export const PALETTE = ["#0ABAB5", "#81D8D0", "#3B82F6", "#14C8BE", "#22C55E", "#F59E0B", "#94A3B8", "#F04462"];
 export function Donut({ data, size = 150, center }: { data: { name: string; value: number }[]; size?: number; center?: React.ReactNode }) {
   const total = data.reduce((s, d) => s + d.value, 0);
   return (<div className="flex flex-wrap items-center gap-4">
@@ -166,7 +166,7 @@ export function Pipeline({ ev, quotes, stack }: { ev: EventGroup & { analysis: a
   return (<div className={stack ? "grid gap-1" : "grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1.1fr_auto_1.7fr]"}>
     <Stage i={0}><div className="text-sm font-semibold leading-snug">{ev.title}</div><div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-mute">{ev.sources.length} source(s) <StatusBadge v={ev.status} /></div></Stage>
     <Arrow stack={stack} />
-    <Stage i={1}>{imps.length ? <div className="flex flex-wrap gap-1.5">{imps.map(i => <Link key={i.asset} href={`/assets/${i.asset}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel2/70 py-0.5 pl-0.5 pr-2.5 text-xs transition hover:border-info/70 hover:shadow-[0_0_14px_-3px_rgba(139,92,246,.8)]"><AssetIcon id={i.asset} size={20} />{asset(i.asset)?.symbol ?? i.asset}<span className={i.directness === "direct" ? "text-info" : "text-mute"}>{i.directness === "direct" ? "●" : "○"}</span></Link>)}</div> : <div className="text-sm text-mute">No market channel identified.</div>}
+    <Stage i={1}>{imps.length ? <div className="flex flex-wrap gap-1.5">{imps.map(i => <Link key={i.asset} href={`/assets/${i.asset}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel2/70 py-0.5 pl-0.5 pr-2.5 text-xs transition hover:border-info/70 hover:shadow-[0_0_14px_-3px_rgba(10,186,181,.8)]"><AssetIcon id={i.asset} size={20} />{asset(i.asset)?.symbol ?? i.asset}<span className={i.directness === "direct" ? "text-info" : "text-mute"}>{i.directness === "direct" ? "●" : "○"}</span></Link>)}</div> : <div className="text-sm text-mute">No market channel identified.</div>}
       <div className="mt-2.5 text-[10px] text-mute">● direct ○ indirect · click an asset to open it</div></Stage>
     <Arrow stack={stack} />
     <Stage i={2}><div className="space-y-2">{imps.slice(0, stack ? 3 : 4).map(i => <div key={i.asset} className="rounded-xl border border-line/60 bg-panel2/40 p-2.5"><div className="flex items-center justify-between gap-2 text-sm"><span className="font-medium">{asset(i.asset)?.symbol ?? i.asset}</span><DirBadge v={i.direction} /></div>{!stack && <p className="mt-1 line-clamp-2 text-xs text-mute">{i.mechanism}</p>}</div>)}{!imps.length && <div className="text-sm text-mute">Nothing to analyse.</div>}</div>
