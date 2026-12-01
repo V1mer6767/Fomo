@@ -76,3 +76,10 @@ Reliability: retrieved articles are treated as untrusted data (prompt-injection 
 - Rule-based analysis is keyword-driven and can miss context; it never reads full articles.
 - FOMC decision list and 2026 central-bank dates are curated from memory of official calendars — verify against the linked sources. BTC reaction history before ~1 year ago is unavailable on the free tier.
 - Alerts only run while the app is open (no background push).
+
+## Trading Simulator (Bar Replay)
+`/simulator` — replay real historical candles bar by bar and trade with virtual money (no real orders). Journal at `/simulator/journal`, statistics at `/simulator/stats`.
+- Data: Binance public market data (crypto, USDT) and Yahoo Finance (forex, gold/silver/oil/gas futures, indices) via `/api/sim/candles`. Candles are UTC; incomplete candles are dropped.
+- Engine (`lib/sim/engine.ts`): isolated margin, fee 0.05%/side, market/limit/stop orders, SL/TP, liquidation; same-candle SL+TP is resolved as SL (conservative). Covered by unit tests (`npm test`).
+- Persistence: localStorage always; Supabase when signed in. **Run `supabase/sim_schema.sql` once in the Supabase SQL editor.** The server (`/api/sim/sync`) re-verifies PnL, fees and balance and rejects tampered sessions.
+- Limitation: the replay prefetches future candles in chunks; the UI never shows them, but they are visible in the browser network tab.
