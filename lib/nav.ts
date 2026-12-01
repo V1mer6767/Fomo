@@ -12,6 +12,7 @@ export const NAV = [
   { href: "/notifications", label: "Notifications", icon: "BellRing" },
   { href: "/history", label: "Historical Comparisons", icon: "History" },
   { href: "/portfolio", label: "Portfolio Simulator", icon: "Briefcase" },
+  { href: "/simulator", label: "Trading Simulator", icon: "CandlestickChart" },
   { href: "/watchlist", label: "Watchlist", icon: "Star" },
   { href: "/alerts", label: "Alerts", icon: "Bell" },
   { href: "/settings", label: "Settings", icon: "Settings" },
