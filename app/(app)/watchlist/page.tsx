@@ -8,7 +8,7 @@ import { ASSETS } from "@/lib/assets";
 export default function Watchlist() {
   const w = useWatchlist(); const fav = useFavorites(); const { byId } = useQuotes();
   return (<div className="space-y-4"><h1 className="text-2xl font-bold tracking-tight">Watchlist</h1>
-    <select className="inp" value="" onChange={e => e.target.value && w.toggle(e.target.value)}><option value="">+ Add asset…</option>{ASSETS.filter(a => !w.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.symbol} — {a.name}</option>)}</select>
+    <select className="selp" value="" onChange={e => e.target.value && w.toggle(e.target.value)}><option value="">+ Add asset…</option>{ASSETS.filter(a => !w.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.symbol} — {a.name}</option>)}</select>
     {(["crypto","forex","other"] as const).map(g => { const ids = w.list.filter(id => { const c = ASSETS.find(x => x.id === id)?.cls; return g === "other" ? c !== "crypto" && c !== "forex" : c === g; }); return ids.length ? (<section key={g}><h2 className="mb-2 font-semibold capitalize">{g === "other" ? "Other markets" : g}</h2><div className="card divide-y divide-line">{ids.map(id => { const q = byId[id]; const a = ASSETS.find(x => x.id === id); return (<div key={id} className="flex items-center gap-3 p-3">
       <div className="flex flex-col"><button aria-label="Up" onClick={() => w.move(id, -1)}><ArrowUp size={13} /></button><button aria-label="Down" onClick={() => w.move(id, 1)}><ArrowDown size={13} /></button></div>
       <Link href={`/assets/${id}`} className="min-w-0 flex-1"><div className="font-semibold">{a?.symbol ?? id}</div><div className="text-[11px] text-mute">{a?.name}</div></Link>

@@ -21,7 +21,7 @@ export default function GlobalSearch() {
   return (
     <div className="relative w-full max-w-md">
       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-      <input className="inp w-full !rounded-full !pl-9" placeholder="Search assets, news, countries…" value={q}
+      <input className="inp w-full !rounded-full !py-1.5 !pl-9 !text-xs" placeholder="Search assets, news, countries…" value={q}
         onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} />
       {open && q.trim().length >= 2 && (
         <div className="pop absolute mt-2 w-full min-w-[280px] rounded-2xl border border-info/40 bg-panel shadow-[0_20px_50px_-15px_rgba(10,186,181,.55)] max-h-80 overflow-y-auto z-50">

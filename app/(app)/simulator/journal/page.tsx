@@ -28,7 +28,7 @@ export default function JournalPage() {
   const shown = trades.filter(t => (res === "all" || (res === "win" ? t.pnl > 0 : t.pnl < 0)) && (!q || [t.assetId, t.reason, t.note, ...(t.tags ?? [])].join(" ").toLowerCase().includes(q.toLowerCase())));
   return (<div><SimNav /><h1 className="mb-2 text-lg font-semibold">Trade journal</h1>
     {!signedIn && !loading && <p className="mb-2 rounded-lg border border-line bg-panel2/40 p-2 text-xs text-mute">Not signed in — showing only the trades of the current session stored on this device.</p>}
-    <div className="mb-3 flex flex-wrap gap-2"><input className="inp min-w-0 flex-1" placeholder="Search asset, reason, notes, tags…" value={q} onChange={e => setQ(e.target.value)} />{(["all", "win", "loss"] as const).map(x => <button key={x} className={`btn ${res === x ? "btn-on" : ""}`} onClick={() => setRes(x)}>{x === "all" ? "All" : x === "win" ? "Wins" : "Losses"}</button>)}</div>
+    <div className="mb-3 flex flex-wrap gap-2"><input className="inp min-w-0 flex-1 !rounded-full !py-1.5 !text-xs" placeholder="Search asset, reason, notes, tags…" value={q} onChange={e => setQ(e.target.value)} />{(["all", "win", "loss"] as const).map(x => <button key={x} className={`btn ${res === x ? "btn-on" : ""}`} onClick={() => setRes(x)}>{x === "all" ? "All" : x === "win" ? "Wins" : "Losses"}</button>)}</div>
     {loading ? <p className="p-6 text-center text-sm text-mute">Loading…</p> : !shown.length ? <p className="p-6 text-center text-sm text-mute">No trades yet. Close a position in the simulator and it appears here.</p> : <div className="space-y-2">{shown.map(t => <Row key={t.sessionId + t.id} t={t} onSave={p => update(t, p)} />)}</div>}
   </div>);
 }

@@ -15,10 +15,10 @@ export default function Alerts() {
   const perm = typeof Notification !== "undefined" ? Notification.permission : "unsupported";
   return (<div className="space-y-5"><h1 className="text-2xl font-bold tracking-tight">Alerts</h1>
     <section className="card p-4 flex flex-wrap gap-2 items-end">
-      <select className="inp" value={kind} onChange={e => setKind(e.target.value as any)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-      {(needsAsset || kind === "high-importance") && <select className="inp" value={asset} onChange={e => setAsset(e.target.value)}>{kind === "high-importance" && <option value="ANY">Any asset</option>}{ASSETS.map(a => <option key={a.id} value={a.id}>{a.symbol}</option>)}</select>}
-      {needsVal && <input className="inp w-32" type="number" placeholder="Value" value={value} onChange={e => setValue(e.target.value)} />}
-      {kind === "news-keyword" && <input className="inp" placeholder="keyword e.g. tariff" value={kw} onChange={e => setKw(e.target.value)} />}
+      <select className="selp" value={kind} onChange={e => setKind(e.target.value as any)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      {(needsAsset || kind === "high-importance") && <select className="selp" value={asset} onChange={e => setAsset(e.target.value)}>{kind === "high-importance" && <option value="ANY">Any asset</option>}{ASSETS.map(a => <option key={a.id} value={a.id}>{a.symbol}</option>)}</select>}
+      {needsVal && <input className="inp w-32 !rounded-full !py-1.5 !text-xs" type="number" placeholder="Value" value={value} onChange={e => setValue(e.target.value)} />}
+      {kind === "news-keyword" && <input className="inp !rounded-full !py-1.5 !text-xs" placeholder="keyword e.g. tariff" value={kw} onChange={e => setKw(e.target.value)} />}
       <button className="btn-p" onClick={add}>Add rule</button>
       {perm === "default" && <button className="btn" onClick={() => Notification.requestPermission().then(() => location.reload())}>Enable browser notifications</button>}</section>
     <section><h2 className="font-semibold mb-2">Rules</h2><div className="card divide-y divide-line">{rules.map(r => <div key={r.id} className="p-3 flex items-center gap-3 text-sm"><input type="checkbox" checked={r.enabled} onChange={e => setRules(rules.map(x => x.id === r.id ? { ...x, enabled: e.target.checked } : x))} />

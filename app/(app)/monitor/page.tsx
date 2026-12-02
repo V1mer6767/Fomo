@@ -18,7 +18,7 @@ export default function Monitor() {
   const list = (rows ?? []).filter(r => lvl === "all" || r.importance === lvl);
   return (<div className="space-y-4"><div><h1 className="text-2xl font-bold tracking-tight">Monitored Events</h1>
     <p className="text-sm text-mute">Collected automatically by the background monitor{job ? ` · last update ${ago(job)}` : ""}. Importance reflects the event, not expected price movement.</p></div>
-    <div className="flex flex-wrap gap-2">{["all", "critical", "high", "medium", "low"].map(l => <button key={l} className={`btn capitalize ${lvl === l ? "btn-on" : ""}`} onClick={() => setLvl(l)}>{l}</button>)}</div>
+    <div className="hscroll flex gap-2">{["all", "critical", "high", "medium", "low"].map(l => <button key={l} className={`btn shrink-0 capitalize ${lvl === l ? "btn-on" : ""}`} onClick={() => setLvl(l)}>{l}</button>)}</div>
     {!rows ? <Loading /> : !list.length ? <div className="card p-5 text-sm text-mute">No monitored events yet. The monitor runs on a schedule (see README); once it has run, events appear here.</div> :
       <div className="space-y-2">{list.map(r => <Link key={r.id} href={`/monitor/${r.id}`} className="card lift block p-4">
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5"><LevelBadge v={r.importance} /><span className="chip">{r.status}</span><span className="chip">{r.category}</span>{r.country && <span className="chip">{r.country}</span>}{r.analysis_origin && <span className="chip">{r.analysis_origin === "ai" ? "AI analysis" : "rule-based"}</span>}</div>
