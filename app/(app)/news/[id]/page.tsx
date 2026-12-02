@@ -3,6 +3,7 @@ import { use } from "react";
 import Link from "next/link";
 import { SaveEventBtns, Banner, ImpactMeter, ImpactCard, ImpBadge, Loading, NewsCard, Pipeline, StatusBadge } from "@/components/ui";
 import { useNews, useQuotes } from "@/lib/hooks";
+import SourceComparison from "@/components/SourceComparison";
 
 export default function EventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params); const n = useNews(); const { byId } = useQuotes();
@@ -16,6 +17,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       <h1 className="text-xl font-bold leading-snug">{ev.title}</h1><div className="mt-3 flex flex-wrap gap-2"><SaveEventBtns ev={ev} /></div></div>
     <Banner demo={n.env?.demo} />
     <Pipeline ev={ev} quotes={byId} />
+    <SourceComparison articles={ev.articles} />
     <section><h2 className="font-semibold mb-2">Impact by asset</h2>
       {ev.analysis.impacts.length ? <div className="grid gap-3 lg:grid-cols-2">{ev.analysis.impacts.map(i => <ImpactCard key={i.asset} i={i} q={byId[i.asset]} />)}</div> : <p className="text-sm text-mute">The rule set found no clear market-transmission channel for this story.</p>}</section>
     {ev.analysis.scenarios.length > 0 && <section><h2 className="font-semibold mb-2">Possible scenarios</h2><div className="grid gap-3 md:grid-cols-3">{ev.analysis.scenarios.map(s => <div key={s.name} className="card p-4"><div className="font-medium text-sm">{s.name}</div><p className="mt-1 text-sm text-mute">{s.description}</p><div className="mt-2 text-xs">Assets: {s.assets}</div></div>)}</div></section>}
