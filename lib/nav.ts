@@ -4,7 +4,7 @@ export const NAV = [
   { href: "/assets", label: "Asset Intelligence", icon: "Target" },
   { href: "/crypto", label: "Cryptocurrency", icon: "Bitcoin" },
   { href: "/forex", label: "Forex", icon: "DollarSign" },
-  { href: "/events", label: "Global Events", icon: "CalendarDays" },
+  { href: "/events", label: "Economic Calendar", icon: "CalendarDays" },
   { href: "/intelligence", label: "AI Market Intelligence", icon: "Brain" },
   { href: "/analyst", label: "AI Analyst", icon: "Bot" },
   { href: "/monitor", label: "Monitored Events", icon: "Radar" },

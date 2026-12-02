@@ -25,6 +25,6 @@ export interface Analysis {
 }
 export interface CalEvent {
   id: string; date: string; title: string; country: string; kind: "central-bank" | "economic" | "political"; impact: "low" | "medium" | "high";
-  status: "scheduled" | "released" | "tentative"; source: string; sourceUrl: string; forecast?: string; previous?: string; actual?: string; note?: string; assets?: string[];
+  status: "scheduled" | "released" | "tentative" | "postponed"; source: string; sourceUrl: string; forecast?: string; previous?: string; actual?: string; note?: string; assets?: string[];
 }
 export interface ApiEnvelope<T> { data: T; source: string; fetchedAt: string; stale?: boolean; demo?: boolean; errors?: string[] }

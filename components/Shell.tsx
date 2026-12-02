@@ -21,7 +21,7 @@ const TOP: ({ label: string; href: string } | { label: string; items: Item[] })[
   { label: "AI Analyst", href: "/analyst" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "Simulator", href: "/simulator" },
-  { label: "Global Events", href: "/events" },
+  { label: "Economic Calendar", href: "/events" },
   { label: "More", items: [{ href: "/history", label: "Historical Comparisons" }, { href: "/monitor", label: "Monitored Events" }, { href: "/briefing", label: "Daily Briefing" }, { href: "/notifications", label: "Notifications" }, { href: "/watchlist", label: "Watchlist" }, { href: "/alerts", label: "Alerts" }, { href: "/settings", label: "Settings" }] },
 ];
 

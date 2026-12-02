@@ -28,13 +28,17 @@ const IMP: Record<string, "low" | "medium" | "high"> = { High: "high", Medium: "
 export function mapFactory(rows: any[], nowMs = Date.now()): CalEvent[] {
   return rows.filter(r => r.title && r.date && IMP[r.impact]).map((r, i) => {
     const t = Date.parse(r.date);
-    return { id: `ff-${i}-${t}`, date: new Date(t).toISOString(), title: r.title, country: CCY_COUNTRY[r.country] ?? r.country, kind: "economic" as const, impact: IMP[r.impact],
-      status: (t < nowMs ? "released" : "scheduled") as "released" | "scheduled", source: "Forex Factory weekly calendar", sourceUrl: "https://www.forexfactory.com/calendar",
+    return { id: `ff-${t}-${i}`, date: new Date(t).toISOString(), title: r.title, country: CCY_COUNTRY[r.country] ?? r.country, kind: "economic" as const, impact: IMP[r.impact],
+      status: (/postponed|cancel/i.test(r.title) ? "postponed" : t < nowMs ? "released" : "scheduled") as CalEvent["status"], source: "Forex Factory weekly calendar", sourceUrl: "https://www.forexfactory.com/calendar",
       forecast: r.forecast || undefined, previous: r.previous || undefined, note: "Third-party aggregator feed; confirm with the statistics agency.", assets: [] };
   });
 }
 export async function fetchFactory(): Promise<CalEvent[]> {
-  return mapFactory(await getJson<any[]>("https://nfs.faireconomy.media/ff_calendar_thisweek.json", 8000));
+  const base = "https://nfs.faireconomy.media/ff_calendar_";
+  const [cur, next] = await Promise.allSettled([getJson<any[]>(base + "thisweek.json", 8000), getJson<any[]>(base + "nextweek.json", 8000)]);
+  if (cur.status === "rejected" && next.status === "rejected") throw cur.reason;
+  // next week's feed is published later in the week; absence is normal and just means "not available yet"
+  return mapFactory([...(cur.status === "fulfilled" ? cur.value : []), ...(next.status === "fulfilled" ? next.value : [])]);
 }
 export async function getCalendar(): Promise<{ events: CalEvent[]; errors: string[] }> {
   const errors: string[] = []; let live: CalEvent[] = [];
