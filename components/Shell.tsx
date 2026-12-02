@@ -9,6 +9,7 @@ import { useAlertLog } from "@/lib/userdata";
 import GlobalSearch from "./GlobalSearch";
 import AlertRunner from "./AlertRunner";
 import { PanelProvider } from "./Panel";
+import { useCapsule } from "./useCapsule";
 import { useAuth } from "./AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -56,13 +57,13 @@ function Dropdown({ label, items, path }: { label: string; items: Item[]; path: 
   const active = items.some(i => path.startsWith(i.href));
   useEffect(() => { const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h); }, []);
   useEffect(() => setOpen(false), [path]);
-  return (<div ref={ref} className="relative">
-    <button onClick={() => setOpen(!open)} className={pill(active)} aria-expanded={open}>{label}<I.ChevronDown size={13} className={`transition ${open ? "rotate-180" : ""}`} /></button>
+  return (<div ref={ref} data-active={active} className="relative z-10">
+    <button onClick={() => setOpen(!open)} className={pill(active)} data-active={active} aria-expanded={open}>{label}<I.ChevronDown size={13} className={`transition ${open ? "rotate-180" : ""}`} /></button>
     {open && <div className="pop absolute left-0 top-full z-50 mt-2 min-w-[210px] rounded-2xl border border-info/40 bg-panel p-1.5 shadow-[0_20px_50px_-15px_rgba(10,186,181,.55)]">
       {items.map(i => <Link key={i.href} href={i.href} className={`block rounded-xl px-3 py-2 text-sm ${path.startsWith(i.href) ? "bg-info/20 text-fg" : "text-mute hover:bg-panel2 hover:text-fg"}`}>{i.label}</Link>)}</div>}
   </div>);
 }
-const pill = (a: boolean) => `inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition ${a ? "text-white bg-gradient-to-r from-info to-violet shadow-[0_6px_22px_-6px_rgba(10,186,181,.9)]" : "text-mute hover:text-fg hover:bg-panel2/70"}`;
+const pill = (a: boolean) => `tab inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap ${a ? "" : "text-mute"}`;
 
 /** Unread personal notifications (polled; refreshed when the notifications page changes them). */
 function useUnread() {
@@ -86,6 +87,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => setDrawer(false), [path]);
   const Icon = (n: string) => { const C = (I as any)[n] ?? I.Circle; return <C size={17} className="shrink-0" />; };
   const isAct = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  const navCap = useCapsule(path); const drawCap = useCapsule(path + drawer, "0.75rem");
   return (
     <PanelProvider>
       <div className="p-2 sm:p-4 lg:p-5">
@@ -96,8 +98,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-info to-pink shadow-[0_6px_20px_-6px_rgba(10,186,181,.9)]"><I.TrendingUp size={19} className="text-white" /></span>
               <span className="text-[17px] font-bold tracking-tight">Trade <span className="grad-text">Info</span></span>
             </Link>
-            <nav className="hidden lg:flex items-center gap-1 rounded-full border border-line/70 bg-panel/70 p-1 backdrop-blur">
-              {TOP.map(t => "items" in t ? <Dropdown key={t.label} label={t.label} items={t.items} path={path} /> : <Link key={t.label} href={t.href} className={pill(isAct(t.href))}>{t.label}</Link>)}
+            <nav ref={navCap.ref as any} aria-label="Main" className="relative hidden lg:flex items-center gap-1 rounded-full border border-line/70 bg-panel/70 p-1 backdrop-blur">
+              {navCap.capsule}
+              {TOP.map(t => "items" in t ? <Dropdown key={t.label} label={t.label} items={t.items} path={path} /> : <Link key={t.label} href={t.href} data-active={isAct(t.href)} aria-current={isAct(t.href) ? "page" : undefined} className={pill(isAct(t.href))}>{t.label}</Link>)}
             </nav>
             <div className="ml-auto flex items-center gap-2">
               <div className="hidden md:block w-64 xl:w-80"><GlobalSearch /></div>
@@ -112,9 +115,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <div className="absolute inset-0 bg-black/65 backdrop-blur-sm fade-in" onClick={() => setDrawer(false)} />
             <aside className="slide-in absolute left-0 top-0 h-full w-72 overflow-y-auto border-r border-info/40 bg-bg p-3">
               <div className="mb-2 flex items-center justify-between px-2 pt-1"><span className="font-bold">Trade <span className="grad-text">Info</span></span><button className="btn !px-2" onClick={() => setDrawer(false)} aria-label="Close"><I.X size={14} /></button></div>
-              {NAV.map(n => <Link key={n.href} href={n.href} className={`my-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isAct(n.href) ? "bg-gradient-to-r from-info to-violet text-white" : "text-mute hover:bg-panel2 hover:text-fg"}`}>{Icon(n.icon)}{n.label}</Link>)}
+              <div ref={drawCap.ref as any} className="relative">{drawCap.capsule}
+              {NAV.map(n => <Link key={n.href} href={n.href} data-active={isAct(n.href)} aria-current={isAct(n.href) ? "page" : undefined} className={`tab my-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isAct(n.href) ? "" : "text-mute"}`}>{Icon(n.icon)}{n.label}</Link>)}</div>
             </aside></div>}
-          <main className="relative z-10 p-4 sm:p-6">{children}</main>
+          <main className="relative z-10 p-4 sm:p-6"><div key={path} className="page-in">{children}</div></main>
           <footer className="relative z-10 px-6 pb-5 text-[11px] text-mute">Informational only — not investment advice. No trades are executed. Impact analyses are rule-based scenarios, not predictions. Data may be delayed.</footer>
         </div>
       </div>

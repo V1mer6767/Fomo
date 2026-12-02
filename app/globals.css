@@ -63,7 +63,16 @@ body{font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 .pop{animation:pop .15s ease both}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgb(var(--line));border-radius:8px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Tab navigation: sliding capsule, hover glow, page transition (transform/opacity only) */
+.tab-capsule{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:linear-gradient(135deg,rgba(10,186,181,.2),rgba(129,216,208,.1));border:1px solid rgba(10,186,181,.5);box-shadow:0 0 18px -4px rgba(10,186,181,.55),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(6px);will-change:transform,width}
+.tab-capsule[data-ready="1"]{transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1),height .32s cubic-bezier(.3,.9,.3,1),opacity .2s ease}
+.tab{position:relative;z-index:1;transition:color .25s ease,transform .25s cubic-bezier(.3,.9,.3,1),box-shadow .25s ease,background-color .25s ease}
+.tab[data-active="true"]{color:rgb(var(--info));transform:translateY(-1px) scale(1.03)}
+.tab:not([data-active="true"]):hover{color:rgb(var(--fg));background:rgba(10,186,181,.08);box-shadow:0 0 16px -4px rgba(10,186,181,.4)}
+.tab:active{transform:scale(.96)}
+.page-in{animation:pagein .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.tab[data-active="true"]{transform:none}}
 
 /* Scale the whole UI up on large monitors so the layout fills the screen instead of leaving empty margins. */
 @media (min-width:1800px){html{font-size:17px}}
