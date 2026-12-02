@@ -15,7 +15,8 @@ const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const toTs = (d: string) => Math.floor(Date.parse(d + "T00:00:00Z") / 1000);
 
 function Setup({ assets, onStart, busy, error }: { assets: AssetRow[]; onStart: (s: SimSession) => void; busy: boolean; error: string }) {
-  const [mode, setMode] = useState<"replay" | "practice">("replay"); const [id, setId] = useState("BTC"); const [tf, setTf] = useState<TF>("1h"); const [date, setDate] = useState("2024-03-01"); const [bal, setBal] = useState("10000"); const [err, setErr] = useState("");
+  const qs = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams(); const qa = qs.get("asset"), qd = qs.get("date"), qt = qs.get("tf") as TF | null;
+  const [mode, setMode] = useState<"replay" | "practice">("replay"); const [id, setId] = useState(qa && assets.some(x => x.id === qa) ? qa : "BTC"); const [tf, setTf] = useState<TF>(qt && (TFS as readonly string[]).includes(qt) ? qt : "1h"); const [date, setDate] = useState(qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) ? qd : "2024-03-01"); const [bal, setBal] = useState("10000"); const [err, setErr] = useState("");
   const a = assets.find(x => x.id === id); const from = a?.availability?.from[tf] ?? null; const to = a?.availability?.to ?? null;
   const ok = (t: TF) => a?.availability?.from[t] != null;
   const start = () => {
@@ -31,6 +32,7 @@ function Setup({ assets, onStart, busy, error }: { assets: AssetRow[]; onStart: 
     <label className="block text-xs"><span className="text-mute">Asset</span><select className="inp mt-1 w-full" value={id} onChange={e => setId(e.target.value)}>{["crypto", "forex", "commodity", "index"].map(c => <optgroup key={c} label={c}>{assets.filter(x => x.cls === c).map(x => <option key={x.id} value={x.id}>{x.symbol} — {x.name}</option>)}</optgroup>)}</select></label>
     {a?.note && <p className="text-[11px] text-warn">{a.note}</p>}
     <div className="text-xs"><span className="text-mute">Timeframe</span><div className="mt-1 flex flex-wrap gap-1.5">{TFS.map(t => <button key={t} disabled={!!a?.availability && !ok(t)} className={`btn disabled:opacity-30 ${tf === t ? "btn-on" : ""}`} onClick={() => setTf(t)}>{t}</button>)}</div></div>
+    {qa && qd && <p className="rounded-lg border border-info/40 bg-info/10 p-2 text-[11px]">Prefilled from an event: {qa} on {qd}. Check the date and press Start — the replay begins at the start of that day (UTC), so you can watch the event unfold.</p>}
     {mode === "replay" && <label className="block text-xs"><span className="text-mute">Start date (UTC)</span><input type="date" className="inp mt-1 w-full" value={date} onChange={e => setDate(e.target.value)} min={from ? day(from) : undefined} max={to ? day(to) : undefined} /></label>}
     {mode === "practice" && <p className="text-[11px] text-mute">A random start inside available history; the session ends 90 days later. The date is revealed only in your journal.</p>}
     <p className="text-[11px] text-mute">{from && to ? `Available for ${tf}: ${day(from)} → ${day(to)} (UTC)` : a?.availability === null ? "Availability unknown (provider unreachable) — you can still try." : ""}</p>
