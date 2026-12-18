@@ -77,6 +77,22 @@ Reliability: retrieved articles are treated as untrusted data (prompt-injection 
 - FOMC decision list and 2026 central-bank dates are curated from memory of official calendars — verify against the linked sources. BTC reaction history before ~1 year ago is unavailable on the free tier.
 - Alerts only run while the app is open (no background push).
 
+## Telegram agent
+
+A news-analyst agent you talk to in Telegram ("what's the most important news today?", `/top`, `/crypto`, `/forex`, `/week`) plus a morning digest at 08:00 Kyiv. It runs on Vercel (webhook), so it works with your PC off.
+
+How it works: `/api/telegram` (webhook) → `lib/agent/run.ts` runs a Claude tool-use loop. The model itself decides which tools to call: `get_top_events`, `get_event_details`, `get_quotes`, `get_calendar` (`lib/agent/tools.ts`, read-only, data from the monitor's Supabase tables + the existing providers). Tool results are treated as untrusted data; the answer is sanitized to Telegram's HTML subset. Without `ANTHROPIC_API_KEY` it still answers with the rule-based top events.
+
+Setup:
+1. Telegram → @BotFather → `/newbot` → copy the token.
+2. Vercel env vars (then redeploy): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (random, 16+ chars, letters/digits/`_-` only). `SUPABASE_SERVICE_ROLE_KEY` and `ai_schema.sql` from the section above are required.
+3. Register the webhook once (in a browser or terminal):
+   `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<your-app>.vercel.app/api/telegram&secret_token=<TELEGRAM_WEBHOOK_SECRET>&allowed_updates=["message"]`
+4. Write `/start` to your bot. It replies with your chat id. Put it in `TELEGRAM_ALLOWED_CHAT_IDS` (comma-separated for several) and redeploy. From then on only those chats get answers.
+5. Morning digest: the GitHub Action already calls `/api/cron/agent-digest` at 06:00 UTC (same `SITE_URL` / `CRON_SECRET` secrets).
+
+Limits: `AGENT_DAILY_LIMIT` requests/day (default 40), max 6 tool steps per question, model `ANTHROPIC_AGENT_MODEL` (defaults to the fast Haiku-class model). Each run is logged in `monitoring_jobs` (job `telegram_agent`) with tools used and token usage.
+
 ## Trading Simulator (Bar Replay)
 `/simulator` — replay real historical candles bar by bar and trade with virtual money (no real orders). Journal at `/simulator/journal`, statistics at `/simulator/stats`.
 - Data: Binance public market data (crypto, USDT) and Yahoo Finance (forex, gold/silver/oil/gas futures, indices) via `/api/sim/candles`. Candles are UTC; incomplete candles are dropped.
