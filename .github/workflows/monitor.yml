@@ -1,4 +1,4 @@
-# Runs the news monitor independently of any open browser. Needs two repository secrets:
+# Runs the news monitor (and the Telegram agent digest) independently of any open browser. Needs two repository secrets:
 #   SITE_URL     e.g. https://your-app.vercel.app   (no trailing slash)
 #   CRON_SECRET  same value as the CRON_SECRET env var in Vercel
 name: News monitor
@@ -6,6 +6,7 @@ on:
   schedule:
     - cron: "*/20 * * * *"     # collect + analyse + notify
     - cron: "5 5 * * *"        # daily briefing (05:05 UTC)
+    - cron: "0 6 * * *"        # Telegram agent morning digest (06:00 UTC = 08:00 Kyiv in winter)
   workflow_dispatch: {}
 jobs:
   run:
@@ -18,6 +19,10 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
-          path="/api/cron/ingest"; [ "$SCHEDULE" = "5 5 * * *" ] && path="/api/cron/briefing"
+          case "$SCHEDULE" in
+            "5 5 * * *") path="/api/cron/briefing" ;;
+            "0 6 * * *") path="/api/cron/agent-digest" ;;
+            *)           path="/api/cron/ingest" ;;
+          esac
           code=$(curl -sS -o out.json -w "%{http_code}" --max-time 100 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL$path")
           cat out.json; echo; [ "$code" = "200" ]
