@@ -5,7 +5,7 @@ import { TELEGRAM_CONFIGURED, allowedChats, sendMessage } from "@/lib/telegram";
 import { handleTelegramMessage } from "@/lib/agent/handle";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300; // Vercel Hobby + Fluid compute allows up to 300s
 
 /**
  * Telegram webhook. Security:
