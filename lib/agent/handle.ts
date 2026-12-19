@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessage, sendTyping } from "../telegram";
 import { HELP_TEXT, commandToTask } from "./format";
-import { AGENT_MODEL, runAgent } from "./run";
+import { runAgent } from "./run";
 
 const DAILY_LIMIT = () => Math.max(1, Number(process.env.AGENT_DAILY_LIMIT) || 40);
 
@@ -22,7 +22,7 @@ export async function handleTelegramMessage(db: SupabaseClient, chatId: string, 
     const r = await runAgent(db, cmd.task);
     clearInterval(typing);
     await sendMessage(chatId, r.text);
-    if (job.data) await db.from("monitoring_jobs").update({ finished_at: new Date().toISOString(), status: "ok", stats: { mode: r.mode, model: r.mode === "ai" ? AGENT_MODEL() : null, steps: r.steps, tools: r.tools, usage: r.usage } }).eq("id", job.data.id);
+    if (job.data) await db.from("monitoring_jobs").update({ finished_at: new Date().toISOString(), status: "ok", stats: { mode: r.mode, model: r.model, steps: r.steps, tools: r.tools, usage: r.usage } }).eq("id", job.data.id);
   } catch (e: any) {
     clearInterval(typing);
     console.error("[agent]", e.message);
