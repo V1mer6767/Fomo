@@ -24,15 +24,19 @@ export type CompatMsg =
 export const toCompatTools = (tools: ToolDef[]) => tools.map(t => ({ type: "function" as const, function: { name: t.name, description: t.description, parameters: t.input_schema } }));
 
 /** One chat-completions call with timeout and retry on 429/5xx (free tiers rate-limit often). */
-export async function callCompat(p: Provider, messages: CompatMsg[], tools: ToolDef[]) {
+export async function callCompat(p: Provider, messages: CompatMsg[], tools: ToolDef[], deadline = Date.now() + 45_000, final = false) {
   let lastErr = "";
+  // Gemini Flash models "think" by default, which is slow; ask for low effort (dropped automatically if the model rejects it).
+  let reasoning: string | null = p.name === "gemini" ? (process.env.AGENT_REASONING || "low") : null;
+  if (reasoning === "off") reasoning = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 40_000);
+    const left = deadline - Date.now(); if (left < 3000) { lastErr ||= `${p.name} API: out of time`; break; }
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(30_000, left));
     try {
       const r = await fetch(p.url, {
         method: "POST", signal: ctl.signal,
         headers: { authorization: `Bearer ${p.key}`, "content-type": "application/json" },
-        body: JSON.stringify({ model: p.model, messages, temperature: 0.2, max_tokens: 1500, ...(tools.length ? { tools: toCompatTools(tools), tool_choice: "auto" } : {}) }),
+        body: JSON.stringify({ model: p.model, messages, temperature: 0.2, max_tokens: 1500, ...(reasoning ? { reasoning_effort: reasoning } : {}), ...(tools.length ? { tools: toCompatTools(tools), tool_choice: final ? "none" : "auto" } : {}) }),
       });
       if (r.ok) {
         const j = await r.json(); const m = j.choices?.[0]?.message ?? {};
@@ -43,10 +47,12 @@ export async function callCompat(p: Provider, messages: CompatMsg[], tools: Tool
       }
       const body = await r.text().catch(() => "");
       lastErr = `${p.name} API ${r.status}: ${body.slice(0, 200)}`;
+      if (r.status === 400 && reasoning && /reasoning|thinking/i.test(body)) { reasoning = null; attempt--; continue; }
       if (r.status !== 429 && r.status < 500) throw new Error(lastErr);
     } catch (e: any) { lastErr = e.name === "AbortError" ? `${p.name} API timeout` : e.message; if (/API 4\d\d/.test(lastErr) && !/API 429/.test(lastErr)) throw e; }
     finally { clearTimeout(t); }
-    await new Promise(res => setTimeout(res, 1500 * (attempt + 1)));
+    const wait = 1500 * (attempt + 1); if (deadline - Date.now() < wait + 5000) break;
+    await new Promise(res => setTimeout(res, wait));
   }
   throw new Error(lastErr || `${p.name} API failed`);
 }

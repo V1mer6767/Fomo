@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessage, sendTyping } from "../telegram";
 import { HELP_TEXT, commandToTask } from "./format";
-import { runAgent } from "./run";
+import { rulesDigest, runAgent } from "./run";
 
 const DAILY_LIMIT = () => Math.max(1, Number(process.env.AGENT_DAILY_LIMIT) || 40);
 
@@ -26,7 +26,10 @@ export async function handleTelegramMessage(db: SupabaseClient, chatId: string, 
   } catch (e: any) {
     clearInterval(typing);
     console.error("[agent]", e.message);
-    await sendMessage(chatId, "Щось зламалось під час аналізу 😕 Спробуй ще раз за хвилину.").catch(() => null);
+    // only the owner talks to the bot, so a short technical reason is useful for debugging
+    const why = String(e.message).replace(/https?:\/\/\S+/g, "").slice(0, 160);
+    const fallback = await rulesDigest(db).catch(() => "");
+    await sendMessage(chatId, `AI не зміг відповісти 😕 (<code>${why}</code>)${fallback ? "\n\nПоки що топ за правилами:\n\n" + fallback : ""}`).catch(() => null);
     if (job.data) await db.from("monitoring_jobs").update({ finished_at: new Date().toISOString(), status: "error", error: String(e.message).slice(0, 500) }).eq("id", job.data.id);
   }
 }
