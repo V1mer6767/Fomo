@@ -12,16 +12,18 @@ export interface AgentMsg { role: "user" | "assistant"; content: string | Block[
 export interface ToolDef { name: string; description: string; input_schema: object }
 
 /** Anthropic Messages API call with tools. Timeout + retry on 429/5xx, same policy as lib/ai/claude.ts. */
-export async function callWithTools(o: { system: string; messages: AgentMsg[]; tools: ToolDef[]; maxTokens?: number }) {
+export async function callWithTools(o: { system: string; messages: AgentMsg[]; tools: ToolDef[]; maxTokens?: number; deadline?: number; final?: boolean }) {
+  const deadline = o.deadline ?? Date.now() + 45_000;
   const key = process.env.ANTHROPIC_API_KEY; if (!key) throw new Error("ANTHROPIC_API_KEY is not set");
   let lastErr = "";
   for (let attempt = 0; attempt < 3; attempt++) {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 40_000);
+    const left = deadline - Date.now(); if (left < 3000) break;
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(30_000, left));
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: ctl.signal,
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: AGENT_MODEL(), max_tokens: o.maxTokens ?? 1500, temperature: 0.2, system: o.system, messages: o.messages, tools: o.tools }),
+        body: JSON.stringify({ model: AGENT_MODEL(), max_tokens: o.maxTokens ?? 1500, temperature: 0.2, system: o.system, messages: o.messages, tools: o.tools, ...(o.final ? { tool_choice: { type: "none" } } : {}) }),
       });
       if (r.ok) {
         const j = await r.json();

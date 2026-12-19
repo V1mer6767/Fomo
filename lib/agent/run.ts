@@ -6,6 +6,10 @@ import { TOOLS, runTool, topEvents } from "./tools";
 import { callCompat, compatProvider, parseArgs, type CompatMsg } from "./openai-compat";
 
 const MAX_STEPS = 6;
+/** Vercel kills the function at maxDuration (60s); keep the whole agent run well inside it so we can always reply. */
+const BUDGET_MS = () => Math.max(15_000, Number(process.env.AGENT_TIME_BUDGET_MS) || 45_000);
+const FINAL_RESERVE_MS = 14_000;   // time kept for the last, tool-less answer
+const FINISH_NOW = "Time is almost up. Do not call tools any more: answer now with what you have.";
 
 const system = () => `You are the news-analyst agent of "Trade Info", a personal market-intelligence app. You talk to its owner in Telegram.
 Current time: ${new Date().toISOString()} (owner's timezone: Europe/Kyiv).
@@ -33,11 +37,12 @@ export async function runAgent(db: SupabaseClient, task: string): Promise<AgentR
     if (compatProvider()) return runCompatAgent(db, task);
     return { text: await rulesDigest(db), mode: "rules", model: null, steps: 0, tools: [], usage: { input: 0, output: 0 } };
   }
+  const deadline = Date.now() + BUDGET_MS();
   const messages: AgentMsg[] = [{ role: "user", content: task }];
   const used: string[] = []; const usage = { input: 0, output: 0 };
   for (let step = 1; step <= MAX_STEPS; step++) {
-    const last = step === MAX_STEPS;
-    const r = await callWithTools({ system: system() + (last ? "\n\nYou have used all tool calls. Answer now with what you have." : ""), messages, tools: last ? [] : TOOLS });
+    const last = step === MAX_STEPS || deadline - Date.now() < FINAL_RESERVE_MS;
+    const r = await callWithTools({ system: system() + (last ? "\n\n" + FINISH_NOW : ""), messages, tools: TOOLS, deadline, final: last });
     usage.input += r.usage.input; usage.output += r.usage.output;
     const calls = r.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
     if (r.stop !== "tool_use" || !calls.length) {
@@ -56,18 +61,17 @@ async function runCompatAgent(db: SupabaseClient, task: string): Promise<AgentRe
   const p = compatProvider()!;
   const messages: CompatMsg[] = [{ role: "system", content: system() }, { role: "user", content: task }];
   const used: string[] = []; const usage = { input: 0, output: 0 };
+  const deadline = Date.now() + BUDGET_MS();
   for (let step = 1; step <= MAX_STEPS; step++) {
-    const last = step === MAX_STEPS;
-    if (last) messages.push({ role: "user", content: "You have used all tool calls. Answer now with what you have." });
-    const r = await callCompat(p, messages, last ? [] : TOOLS);
+    const last = step === MAX_STEPS || deadline - Date.now() < FINAL_RESERVE_MS;
+    if (last) messages.push({ role: "user", content: FINISH_NOW });
+    const r = await callCompat(p, messages, TOOLS, deadline, last);
     usage.input += r.usage.input; usage.output += r.usage.output;
     if (!r.toolCalls.length) return { text: r.text.trim() || "Не вийшло сформувати відповідь, спробуй переформулювати.", mode: "ai", model: p.model, steps: step, tools: used, usage };
     messages.push({ role: "assistant", content: r.text || null, tool_calls: r.toolCalls });
-    for (const c of r.toolCalls) {
-      used.push(c.function.name);
-      const o = await runTool(db, c.function.name, parseArgs(c.function.arguments));
-      messages.push({ role: "tool", tool_call_id: c.id, content: o.content });
-    }
+    const outs = await Promise.all(r.toolCalls.map(c => { used.push(c.function.name); return runTool(db, c.function.name, parseArgs(c.function.arguments)); }));
+    r.toolCalls.forEach((c, i) => messages.push({ role: "tool", tool_call_id: c.id, content: outs[i].content }));
+    if (last) break;
   }
   return { text: "Задача вийшла задовга, спробуй спитати конкретніше.", mode: "ai", model: p.model, steps: MAX_STEPS, tools: used, usage };
 }
