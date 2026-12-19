@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AI_CONFIGURED } from "../ai/claude";
 import { AGENT_MODEL, callWithTools, type AgentMsg, type Block } from "./llm";
 import { TOOLS, runTool, topEvents } from "./tools";
+import { callCompat, compatProvider, parseArgs, type CompatMsg } from "./openai-compat";
 
 const MAX_STEPS = 6;
 
@@ -21,11 +22,17 @@ ANSWER FORMAT
 - Telegram HTML only: <b>bold</b>, <i>italic</i>, <a href="URL">text</a>. No Markdown, no tables, no headings with #.
 - Give a source link for each news item you mention (use the links from the tools).`;
 
-export interface AgentResult { text: string; mode: "ai" | "rules"; steps: number; tools: string[]; usage: { input: number; output: number } }
+export interface AgentResult { text: string; mode: "ai" | "rules"; model: string | null; steps: number; tools: string[]; usage: { input: number; output: number } }
+
+/** Which model answers: Claude if ANTHROPIC_API_KEY is set, else an OpenAI-compatible provider (Gemini / Groq), else rules. */
+export const agentModelName = () => AI_CONFIGURED() ? AGENT_MODEL() : compatProvider()?.model ?? null;
 
 /** Tool-use loop: the model decides which tools to call; we run them and feed results back until it answers. */
 export async function runAgent(db: SupabaseClient, task: string): Promise<AgentResult> {
-  if (!AI_CONFIGURED()) return { text: await rulesDigest(db), mode: "rules", steps: 0, tools: [], usage: { input: 0, output: 0 } };
+  if (!AI_CONFIGURED()) {
+    if (compatProvider()) return runCompatAgent(db, task);
+    return { text: await rulesDigest(db), mode: "rules", model: null, steps: 0, tools: [], usage: { input: 0, output: 0 } };
+  }
   const messages: AgentMsg[] = [{ role: "user", content: task }];
   const used: string[] = []; const usage = { input: 0, output: 0 };
   for (let step = 1; step <= MAX_STEPS; step++) {
@@ -35,19 +42,40 @@ export async function runAgent(db: SupabaseClient, task: string): Promise<AgentR
     const calls = r.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
     if (r.stop !== "tool_use" || !calls.length) {
       const text = r.content.filter((b): b is Extract<Block, { type: "text" }> => b.type === "text").map(b => b.text).join("\n").trim();
-      return { text: text || "Не вийшло сформувати відповідь, спробуй переформулювати.", mode: "ai", steps: step, tools: used, usage };
+      return { text: text || "Не вийшло сформувати відповідь, спробуй переформулювати.", mode: "ai", model: AGENT_MODEL(), steps: step, tools: used, usage };
     }
     messages.push({ role: "assistant", content: r.content });
     const results = await Promise.all(calls.map(async c => { used.push(c.name); const o = await runTool(db, c.name, c.input); return { type: "tool_result" as const, tool_use_id: c.id, content: o.content, is_error: o.isError }; }));
     messages.push({ role: "user", content: results });
   }
-  return { text: "Задача вийшла задовга, спробуй спитати конкретніше.", mode: "ai", steps: MAX_STEPS, tools: used, usage };
+  return { text: "Задача вийшла задовга, спробуй спитати конкретніше.", mode: "ai", model: AGENT_MODEL(), steps: MAX_STEPS, tools: used, usage };
+}
+
+/** Same loop for OpenAI-compatible providers (Gemini, Groq). */
+async function runCompatAgent(db: SupabaseClient, task: string): Promise<AgentResult> {
+  const p = compatProvider()!;
+  const messages: CompatMsg[] = [{ role: "system", content: system() }, { role: "user", content: task }];
+  const used: string[] = []; const usage = { input: 0, output: 0 };
+  for (let step = 1; step <= MAX_STEPS; step++) {
+    const last = step === MAX_STEPS;
+    if (last) messages.push({ role: "user", content: "You have used all tool calls. Answer now with what you have." });
+    const r = await callCompat(p, messages, last ? [] : TOOLS);
+    usage.input += r.usage.input; usage.output += r.usage.output;
+    if (!r.toolCalls.length) return { text: r.text.trim() || "Не вийшло сформувати відповідь, спробуй переформулювати.", mode: "ai", model: p.model, steps: step, tools: used, usage };
+    messages.push({ role: "assistant", content: r.text || null, tool_calls: r.toolCalls });
+    for (const c of r.toolCalls) {
+      used.push(c.function.name);
+      const o = await runTool(db, c.function.name, parseArgs(c.function.arguments));
+      messages.push({ role: "tool", tool_call_id: c.id, content: o.content });
+    }
+  }
+  return { text: "Задача вийшла задовга, спробуй спитати конкретніше.", mode: "ai", model: p.model, steps: MAX_STEPS, tools: used, usage };
 }
 
 /** Plain text with Telegram tags; sendMessage() sanitizes it. Works without an API key: top events straight from the monitor, ranked by the rule engine. */
 export async function rulesDigest(db: SupabaseClient): Promise<string> {
   const { events } = await topEvents(db, { hours: 24, min_importance: "medium", limit: 5 });
-  const head = "<i>AI-ключ ще не підключений, тому показую топ за правилами монітора.</i>";
+  const head = "<i>AI-ключ ще не підключений (ANTHROPIC_API_KEY або GEMINI_API_KEY), тому показую топ за правилами монітора.</i>";
   if (!events.length) return `${head}\n\nЗа останню добу важливих новин не знайшлось.`;
   const lines = events.map((e, i) => {
     const title = e.link ? `<a href="${e.link.url}">${e.title}</a>` : e.title;
@@ -56,4 +84,3 @@ export async function rulesDigest(db: SupabaseClient): Promise<string> {
   return `${head}\n\n${lines.join("\n\n")}`;
 }
 
-export { AGENT_MODEL };
