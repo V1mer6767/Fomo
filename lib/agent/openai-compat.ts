@@ -9,7 +9,7 @@ interface Provider { name: string; url: string; key: string; model: string }
 
 export function compatProvider(): Provider | null {
   const e = process.env;
-  if (e.GEMINI_API_KEY) return { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: e.GEMINI_API_KEY, model: e.AGENT_MODEL || "gemini-3.8-flash" };
+  if (e.GEMINI_API_KEY) return { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: e.GEMINI_API_KEY, model: e.AGENT_MODEL || "gemini-flash-latest" };
   if (e.GROQ_API_KEY) return { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: e.GROQ_API_KEY, model: e.AGENT_MODEL || "llama-3.3-70b-versatile" };
   if (e.OPENAI_COMPAT_BASE_URL && e.OPENAI_COMPAT_API_KEY && e.AGENT_MODEL)
     return { name: "compat", url: e.OPENAI_COMPAT_BASE_URL.replace(/\/+$/, "") + "/chat/completions", key: e.OPENAI_COMPAT_API_KEY, model: e.AGENT_MODEL };
