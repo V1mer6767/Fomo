@@ -93,7 +93,7 @@ Setup:
 4. Write `/start` to your bot. It replies with your chat id. Put it in `TELEGRAM_ALLOWED_CHAT_IDS` (comma-separated for several) and redeploy. From then on only those chats get answers.
 5. Morning digest: the GitHub Action already calls `/api/cron/agent-digest` at 06:00 UTC (same `SITE_URL` / `CRON_SECRET` secrets).
 
-Limits: `AGENT_DAILY_LIMIT` requests/day (default 40), max 6 tool steps per question, model `ANTHROPIC_AGENT_MODEL` (defaults to the fast Haiku-class model). Each run is logged in `monitoring_jobs` (job `telegram_agent`) with tools used and token usage.
+Limits: `AGENT_DAILY_LIMIT` requests/day (default 40), max 6 tool steps and `AGENT_TIME_BUDGET_MS` (default 150 s; the route has `maxDuration = 300`, the Hobby + Fluid compute maximum) per question, model `ANTHROPIC_AGENT_MODEL` (defaults to the fast Haiku-class model). Each run is logged in `monitoring_jobs` (job `telegram_agent`) with tools used and token usage.
 
 ## Trading Simulator (Bar Replay)
 `/simulator` — replay real historical candles bar by bar and trade with virtual money (no real orders). Journal at `/simulator/journal`, statistics at `/simulator/stats`.

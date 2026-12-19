@@ -5,7 +5,7 @@ import { TELEGRAM_CONFIGURED, allowedChats, sendMessage } from "@/lib/telegram";
 import { runAgent } from "@/lib/agent/run";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300; // Vercel Hobby + Fluid compute allows up to 300s
 
 const DIGEST_TASK = "Зроби ранковий дайджест: 3 найважливіші новини для ринку за останні 24 години (чому саме вони і які активи зачіпають) і 1–3 важливі події з календаря на сьогодні-завтра. Почни з рядка «☀️ Ранковий дайджест».";
 

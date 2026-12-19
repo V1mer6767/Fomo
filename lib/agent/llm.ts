@@ -18,7 +18,7 @@ export async function callWithTools(o: { system: string; messages: AgentMsg[]; t
   let lastErr = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     const left = deadline - Date.now(); if (left < 3000) break;
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(30_000, left));
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(90_000, left));
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: ctl.signal,

@@ -31,7 +31,7 @@ export async function callCompat(p: Provider, messages: CompatMsg[], tools: Tool
   if (reasoning === "off") reasoning = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const left = deadline - Date.now(); if (left < 3000) { lastErr ||= `${p.name} API: out of time`; break; }
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(30_000, left));
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(90_000, left));
     const t0 = Date.now();
     try {
       const r = await fetch(p.url, {
