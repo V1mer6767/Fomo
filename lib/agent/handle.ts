@@ -28,7 +28,7 @@ export async function handleTelegramMessage(db: SupabaseClient, chatId: string, 
     console.error("[agent]", e.message);
     // only the owner talks to the bot, so a short technical reason is useful for debugging
     const why = String(e.message).replace(/https?:\/\/\S+/g, "").slice(0, 160);
-    const fallback = await rulesDigest(db).catch(() => "");
+    const fallback = await rulesDigest(db, false).catch(() => "");
     await sendMessage(chatId, `AI не зміг відповісти 😕 (<code>${why}</code>)${fallback ? "\n\nПоки що топ за правилами:\n\n" + fallback : ""}`).catch(() => null);
     if (job.data) await db.from("monitoring_jobs").update({ finished_at: new Date().toISOString(), status: "error", error: String(e.message).slice(0, 500) }).eq("id", job.data.id);
   }

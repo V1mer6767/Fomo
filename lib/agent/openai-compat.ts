@@ -32,12 +32,14 @@ export async function callCompat(p: Provider, messages: CompatMsg[], tools: Tool
   for (let attempt = 0; attempt < 3; attempt++) {
     const left = deadline - Date.now(); if (left < 3000) { lastErr ||= `${p.name} API: out of time`; break; }
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(30_000, left));
+    const t0 = Date.now();
     try {
       const r = await fetch(p.url, {
         method: "POST", signal: ctl.signal,
         headers: { authorization: `Bearer ${p.key}`, "content-type": "application/json" },
         body: JSON.stringify({ model: p.model, messages, temperature: 0.2, max_tokens: 1500, ...(reasoning ? { reasoning_effort: reasoning } : {}), ...(tools.length ? { tools: toCompatTools(tools), tool_choice: final ? "none" : "auto" } : {}) }),
       });
+      console.log(`[agent] ${p.name} ${p.model} → ${r.status} in ${Date.now() - t0}ms (attempt ${attempt + 1}, reasoning ${reasoning ?? "default"}, tools ${tools.length})`);
       if (r.ok) {
         const j = await r.json(); const m = j.choices?.[0]?.message ?? {};
         // keep the provider's tool_call objects as-is (Gemini attaches thought signatures that must be sent back); only fill a missing id
@@ -49,7 +51,8 @@ export async function callCompat(p: Provider, messages: CompatMsg[], tools: Tool
       lastErr = `${p.name} API ${r.status}: ${body.slice(0, 200)}`;
       if (r.status === 400 && reasoning && /reasoning|thinking/i.test(body)) { reasoning = null; attempt--; continue; }
       if (r.status !== 429 && r.status < 500) throw new Error(lastErr);
-    } catch (e: any) { lastErr = e.name === "AbortError" ? `${p.name} API timeout` : e.message; if (/API 4\d\d/.test(lastErr) && !/API 429/.test(lastErr)) throw e; }
+    } catch (e: any) { lastErr = e.name === "AbortError" ? `${p.name} API timeout after ${Math.round((Date.now() - t0) / 1000)}s (model ${p.model})` : e.message;
+      if (e.name === "AbortError") console.log(`[agent] ${lastErr}`); if (/API 4\d\d/.test(lastErr) && !/API 429/.test(lastErr)) throw e; }
     finally { clearTimeout(t); }
     const wait = 1500 * (attempt + 1); if (deadline - Date.now() < wait + 5000) break;
     await new Promise(res => setTimeout(res, wait));
