@@ -77,14 +77,14 @@ async function runCompatAgent(db: SupabaseClient, task: string): Promise<AgentRe
 }
 
 /** Plain text with Telegram tags; sendMessage() sanitizes it. Works without an API key: top events straight from the monitor, ranked by the rule engine. */
-export async function rulesDigest(db: SupabaseClient): Promise<string> {
+export async function rulesDigest(db: SupabaseClient, withHeader = true): Promise<string> {
   const { events } = await topEvents(db, { hours: 24, min_importance: "medium", limit: 5 });
-  const head = "<i>AI-ключ ще не підключений (ANTHROPIC_API_KEY або GEMINI_API_KEY), тому показую топ за правилами монітора.</i>";
-  if (!events.length) return `${head}\n\nЗа останню добу важливих новин не знайшлось.`;
+  const head = withHeader ? "<i>AI-ключ ще не підключений (ANTHROPIC_API_KEY або GEMINI_API_KEY), тому показую топ за правилами монітора.</i>" : "";
+  if (!events.length) return `${head ? head + "\n\n" : ""}За останню добу важливих новин не знайшлось.`;
   const lines = events.map((e, i) => {
     const title = e.link ? `<a href="${e.link.url}">${e.title}</a>` : e.title;
     return `${i + 1}. <b>${e.importance.toUpperCase()}</b> · ${e.status} · джерел: ${e.sources}\n${title}${e.assets.length ? `\nАктиви: ${e.assets.slice(0, 6).join(", ")}` : ""}`;
   });
-  return `${head}\n\n${lines.join("\n\n")}`;
+  return `${head ? head + "\n\n" : ""}${lines.join("\n\n")}`;
 }
 
