@@ -2,18 +2,34 @@ import "server-only";
 import type { ToolDef } from "./llm";
 
 /**
- * OpenAI-compatible chat-completions provider (Gemini via its OpenAI endpoint, Groq, or any compatible API).
- * Picked by env: GEMINI_API_KEY → Gemini, else GROQ_API_KEY → Groq, else OPENAI_COMPAT_BASE_URL + OPENAI_COMPAT_API_KEY.
+ * OpenAI-compatible chat-completions providers (Gemini via its OpenAI endpoint, Groq, or any compatible API).
+ * Ordered fallback chain, so an overloaded model (503) or rate limit (429) does not leave the bot without an answer:
+ *   Gemini AGENT_MODEL → Gemini AGENT_FALLBACK_MODELS → Groq (GROQ_API_KEY) → generic OPENAI_COMPAT_*.
  */
-interface Provider { name: string; url: string; key: string; model: string }
+export interface Provider { name: string; url: string; key: string; model: string }
 
-export function compatProvider(): Provider | null {
-  const e = process.env;
-  if (e.GEMINI_API_KEY) return { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: e.GEMINI_API_KEY, model: e.AGENT_MODEL || "gemini-flash-latest" };
-  if (e.GROQ_API_KEY) return { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: e.GROQ_API_KEY, model: e.AGENT_MODEL || "llama-3.3-70b-versatile" };
-  if (e.OPENAI_COMPAT_BASE_URL && e.OPENAI_COMPAT_API_KEY && e.AGENT_MODEL)
-    return { name: "compat", url: e.OPENAI_COMPAT_BASE_URL.replace(/\/+$/, "") + "/chat/completions", key: e.OPENAI_COMPAT_API_KEY, model: e.AGENT_MODEL };
-  return null;
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+export function compatProviders(): Provider[] {
+  const e = process.env; const out: Provider[] = [];
+  if (e.GEMINI_API_KEY) {
+    const primary = e.AGENT_MODEL || "gemini-flash-latest";
+    const fallbacks = (e.AGENT_FALLBACK_MODELS ?? "gemini-flash-lite-latest").split(/[,\s]+/).filter(Boolean);
+    for (const m of [primary, ...fallbacks]) if (!out.some(p => p.model === m)) out.push({ name: "gemini", url: GEMINI_URL, key: e.GEMINI_API_KEY, model: m });
+  }
+  if (e.GROQ_API_KEY) out.push({ name: "groq", url: GROQ_URL, key: e.GROQ_API_KEY, model: e.GROQ_MODEL || (!e.GEMINI_API_KEY && e.AGENT_MODEL) || "llama-3.3-70b-versatile" });
+  if (e.OPENAI_COMPAT_BASE_URL && e.OPENAI_COMPAT_API_KEY && (e.OPENAI_COMPAT_MODEL || e.AGENT_MODEL))
+    out.push({ name: "compat", url: e.OPENAI_COMPAT_BASE_URL.replace(/\/+$/, "") + "/chat/completions", key: e.OPENAI_COMPAT_API_KEY, model: (e.OPENAI_COMPAT_MODEL || e.AGENT_MODEL)! });
+  return out;
+}
+export const compatProvider = (): Provider | null => compatProviders()[0] ?? null;
+
+/** "gemini API 503: [{ "error": { "message": "This model is…" } }]" → "gemini API 503: This model is…" */
+function apiError(p: Provider, status: number, body: string) {
+  let msg = body;
+  try { const j = JSON.parse(body); const x = Array.isArray(j) ? j[0] : j; msg = x?.error?.message ?? x?.message ?? body; } catch { /* not JSON */ }
+  return `${p.name} ${p.model} ${status}: ${String(msg).replace(/\s+/g, " ").slice(0, 160)}`;
 }
 
 export type CompatMsg =
@@ -29,9 +45,9 @@ export async function callCompat(p: Provider, messages: CompatMsg[], tools: Tool
   // Gemini Flash models "think" by default, which is slow; ask for low effort (dropped automatically if the model rejects it).
   let reasoning: string | null = p.name === "gemini" ? (process.env.AGENT_REASONING || "low") : null;
   if (reasoning === "off") reasoning = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     const left = deadline - Date.now(); if (left < 3000) { lastErr ||= `${p.name} API: out of time`; break; }
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(90_000, left));
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(60_000, left));
     const t0 = Date.now();
     try {
       const r = await fetch(p.url, {
@@ -48,11 +64,11 @@ export async function callCompat(p: Provider, messages: CompatMsg[], tools: Tool
           usage: { input: j.usage?.prompt_tokens ?? 0, output: j.usage?.completion_tokens ?? 0 } };
       }
       const body = await r.text().catch(() => "");
-      lastErr = `${p.name} API ${r.status}: ${body.slice(0, 200)}`;
+      lastErr = apiError(p, r.status, body);
       if (r.status === 400 && reasoning && /reasoning|thinking/i.test(body)) { reasoning = null; attempt--; continue; }
       if (r.status !== 429 && r.status < 500) throw new Error(lastErr);
     } catch (e: any) { lastErr = e.name === "AbortError" ? `${p.name} API timeout after ${Math.round((Date.now() - t0) / 1000)}s (model ${p.model})` : e.message;
-      if (e.name === "AbortError") console.log(`[agent] ${lastErr}`); if (/API 4\d\d/.test(lastErr) && !/API 429/.test(lastErr)) throw e; }
+      if (e.name === "AbortError") console.log(`[agent] ${lastErr}`); if (/ 4\d\d: /.test(lastErr) && !/ 429: /.test(lastErr)) throw e; }
     finally { clearTimeout(t); }
     const wait = 1500 * (attempt + 1); if (deadline - Date.now() < wait + 5000) break;
     await new Promise(res => setTimeout(res, wait));

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AI_CONFIGURED } from "../ai/claude";
 import { AGENT_MODEL, callWithTools, type AgentMsg, type Block } from "./llm";
 import { TOOLS, runTool, topEvents } from "./tools";
-import { callCompat, compatProvider, parseArgs, type CompatMsg } from "./openai-compat";
+import { callCompat, compatProvider, compatProviders, parseArgs, type CompatMsg, type Provider } from "./openai-compat";
 
 const MAX_STEPS = 6;
 /** Vercel kills the function at maxDuration (300s on Hobby); keep the whole agent run well inside it so we can always reply. */
@@ -64,12 +64,29 @@ export async function runAgent(db: SupabaseClient, task: string): Promise<AgentR
   return { text: "Задача вийшла задовга, спробуй спитати конкретніше.", mode: "ai", model: AGENT_MODEL(), steps: MAX_STEPS, tools: used, usage };
 }
 
-/** Same loop for OpenAI-compatible providers (Gemini, Groq). */
+/** Same loop for OpenAI-compatible providers. On failure (overloaded model, rate limit, unknown model…) the whole run restarts on the next provider in the chain while time allows. */
 async function runCompatAgent(db: SupabaseClient, task: string): Promise<AgentResult> {
-  const p = compatProvider()!;
-  const messages: CompatMsg[] = [{ role: "system", content: system() }, { role: "user", content: await withPrefetch(db, task) }];
-  const used: string[] = []; const usage = { input: 0, output: 0 };
+  const chain = compatProviders();
   const deadline = Date.now() + BUDGET_MS();
+  const prompt = await withPrefetch(db, task);
+  const errors: string[] = [];
+  for (let i = 0; i < chain.length; i++) {
+    try {
+      const r = await runCompatOnce(db, chain[i], prompt, deadline);
+      if (i > 0) r.text += `\n\n<i>(основна модель недоступна, відповіла запасна: ${chain[i].model})</i>`;
+      return r;
+    } catch (e: any) {
+      errors.push(String(e.message));
+      console.log(`[agent] ${chain[i].name} ${chain[i].model} failed: ${e.message}`);
+      if (deadline - Date.now() < FINAL_RESERVE_MS) break;
+    }
+  }
+  throw new Error(errors.at(-1) ?? "no AI provider configured");
+}
+
+async function runCompatOnce(db: SupabaseClient, p: Provider, prompt: string, deadline: number): Promise<AgentResult> {
+  const messages: CompatMsg[] = [{ role: "system", content: system() }, { role: "user", content: prompt }];
+  const used: string[] = []; const usage = { input: 0, output: 0 };
   for (let step = 1; step <= MAX_STEPS; step++) {
     const last = step === MAX_STEPS || deadline - Date.now() < FINAL_RESERVE_MS;
     if (last) messages.push({ role: "user", content: FINISH_NOW });
